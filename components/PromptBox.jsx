@@ -1,21 +1,24 @@
-import { assets } from '@/assets/assets';
-import { useAppContext } from '@/context/AppContext';
-import axios from 'axios';
-import Image from 'next/image';
-import React, { useState } from 'react';
-import toast from 'react-hot-toast';
-import { useMessageAnimator } from '../hooks/useMessageAnimator';
+import { assets } from "@/assets/assets";
+import { useAppContext } from "@/context/AppContext";
+import axios from "axios";
+import Image from "next/image";
+import React, { useState } from "react";
+import toast from "react-hot-toast";
+import { useMessageAnimator } from "../hooks/useMessageAnimator";
 
 const PromptBox = ({ setIsLoading, isLoading }) => {
-  const [prompt, setPrompt] = useState('');
-  const [animatedMessage, setAnimatedMessage] = useState('');
+  const [prompt, setPrompt] = useState("");
+  const [animatedMessage, setAnimatedMessage] = useState("");
   const [showFloatingBox, setShowFloatingBox] = useState(false);
+  const [useR1, setUseR1] = useState(false);
+  const [useSearch, setUseSearch] = useState(false);
 
-  const { user, chats, setChats, selectedChat, setSelectedChat } = useAppContext();
+  const { user, chats, setChats, selectedChat, setSelectedChat } =
+    useAppContext();
   const { animateTokens } = useMessageAnimator(setAnimatedMessage);
 
   const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       sendPrompt(e);
     }
@@ -27,67 +30,75 @@ const PromptBox = ({ setIsLoading, isLoading }) => {
 
     try {
       e.preventDefault();
-      if (!user) return toast.error('Login to send message');
-      if (isLoading) return toast.error('Wait for the previous prompt response');
+      if (!user) return toast.error("Login to send message");
+      if (isLoading)
+        return toast.error("Wait for the previous prompt response");
 
       setIsLoading(true);
-      setPrompt('');
-      setAnimatedMessage('');
+      setPrompt("");
+      setAnimatedMessage("");
       setShowFloatingBox(true);
 
       const userPrompt = {
-        role: 'user',
+        role: "user",
         content: prompt,
         timestamp: Date.now(),
       };
 
       // Inject user prompt into both states
-      setSelectedChat(prev => ({
+      setSelectedChat((prev) => ({
         ...prev,
         messages: [...prev.messages, userPrompt],
       }));
 
-      setChats(prevChats =>
-        prevChats.map(chat =>
+      setChats((prevChats) =>
+        prevChats.map((chat) =>
           chat._id === currentChatId
             ? { ...chat, messages: [...chat.messages, userPrompt] }
             : chat
         )
       );
 
-      const { data } = await axios.post('/api/chat/ai', {
+      const { data } = await axios.post("/api/chat/ai", {
         chatId: currentChatId,
         prompt,
+        useR1,
+        useSearch,
+        useWebSearch: useSearch,
       });
 
       if (!data.success || !data.data?.content) {
-        toast.error(data.message || 'Malformed AI response');
+        toast.error(data.message || "Malformed AI response");
         setPrompt(promptCopy);
         setShowFloatingBox(false);
         return;
       }
 
       const message = data.data.content;
-      const messageTokens = message.split(' ');
+      const sources = data.data.sources || [];
+      const messageTokens = message.split(" ");
 
       // Animate assistant response in floating box
       animateTokens(messageTokens);
 
-      // After animation, push assistant message into chat
+      // Dynamic linger time based on answer length
+      const lingerTime = Math.min(5000, messageTokens.length * 50 + 2000);
+
       setTimeout(() => {
         const assistantMessage = {
-          role: 'assistant',
+          role: "assistant",
           content: message,
+          sources,
           timestamp: Date.now(),
         };
 
-        setSelectedChat(prev => ({
+        setSelectedChat((prev) => ({
           ...prev,
           messages: [...prev.messages, assistantMessage],
         }));
 
-        setChats(prevChats =>
-          prevChats.map(chat =>
+        setChats((prevChats) =>
+          prevChats.map((chat) =>
             chat._id === currentChatId
               ? { ...chat, messages: [...chat.messages, assistantMessage] }
               : chat
@@ -95,9 +106,9 @@ const PromptBox = ({ setIsLoading, isLoading }) => {
         );
 
         setShowFloatingBox(false);
-      }, messageTokens.length * 100 + 200);
+      }, messageTokens.length * 100 + lingerTime);
     } catch (error) {
-      toast.error(error.message || 'Prompt failed');
+      toast.error(error.message || "Prompt failed");
       setPrompt(promptCopy);
       setShowFloatingBox(false);
     } finally {
@@ -109,19 +120,21 @@ const PromptBox = ({ setIsLoading, isLoading }) => {
     <>
       {/* Floating Box */}
       {showFloatingBox && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 bg-[#2c2c2f] text-white px-4 py-3 rounded-xl shadow-lg z-50 max-w-xl">
-          <p className="text-sm whitespace-pre-wrap">{animatedMessage}</p>
+        <div className="floating-box">
+          <p className="floating-text">{animatedMessage}</p>
         </div>
       )}
 
       {/* Prompt Input */}
       <form
         onSubmit={sendPrompt}
-        className={`w-full ${selectedChat?.messages?.length > 0 ? 'max-w-3xl' : 'max-w-2xl'} bg-[#404045] p-4 rounded-3xl mt-4 transition-all`}
+        className={`prompt-form ${
+          selectedChat?.messages?.length > 0 ? "wide" : "narrow"
+        }`}
       >
         <textarea
           onKeyDown={handleKeyDown}
-          className="outline-none w-full resize-none overflow-hidden break-words bg-transparent"
+          className="prompt-textarea"
           rows={2}
           placeholder="Message DeepSeek"
           required
@@ -129,27 +142,38 @@ const PromptBox = ({ setIsLoading, isLoading }) => {
           value={prompt}
         />
 
-        <div className="flex items-center justify-between text-sm">
-          <div className="flex items-center gap-2">
-            <p className="flex items-center gap-2 text-xs border border-gray-300/40 px-2 py-1 rounded-full cursor-pointer hover:bg-gray-500/20 transition">
-              <Image className="h-5" src={assets.deepthink_icon} alt="" />
+        <div className="prompt-actions">
+          <div className="prompt-buttons">
+            {/* R1 Toggle */}
+            <button
+              type="button"
+              onClick={() => setUseR1(!useR1)}
+              className={`toggle-btn ${useR1 ? "active-r1" : ""}`}
+            >
+              <Image className="icon" src={assets.deepthink_icon} alt="" />
               DeepThink (R1)
-            </p>
-            <p className="flex items-center gap-2 text-xs border border-gray-300/40 px-2 py-1 rounded-full cursor-pointer hover:bg-gray-500/20 transition">
-              <Image className="h-5" src={assets.search_icon} alt="" />
+            </button>
+
+            {/* Search Toggle */}
+            <button
+              type="button"
+              onClick={() => setUseSearch(!useSearch)}
+              className={`toggle-btn ${useSearch ? "active-search" : ""}`}
+            >
+              <Image className="icon" src={assets.search_icon} alt="" />
               Search
-            </p>
+            </button>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Image className="w-4 cursor-pointer" src={assets.pin_icon} alt="" />
+          <div className="send-btn-wrap">
+            <Image className="pin-icon" src={assets.pin_icon} alt="" />
             <button
               type="submit"
               disabled={!prompt || isLoading}
-              className={`${prompt ? 'bg-primary' : 'bg-[#71717a]'} rounded-full p-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
+              className={`send-btn ${prompt ? "enabled" : "disabled"}`}
             >
               <Image
-                className="w-3.5 aspect-square"
+                className="arrow-icon"
                 src={prompt ? assets.arrow_icon : assets.arrow_icon_dull}
                 alt=""
               />
