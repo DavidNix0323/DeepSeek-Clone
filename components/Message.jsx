@@ -7,10 +7,10 @@ import Markdown from 'react-markdown';
 import Prism from 'prismjs';
 import toast from 'react-hot-toast';
 
-const Message = React.memo(({ role, content }) => {
-    if (!content || typeof content !== 'string') return null;
-  
-  // 🔦 Run Prism highlighting whenever content changes
+const Message = React.memo(({ role, content, sources = [] }) => {
+  if (!content || typeof content !== 'string') return null;
+
+  // 🔦 Highlight code blocks when content updates
   useEffect(() => {
     const timeout = setTimeout(() => Prism.highlightAll(), 50);
     return () => clearTimeout(timeout);
@@ -45,13 +45,17 @@ const Message = React.memo(({ role, content }) => {
                     onClick={copyMessage}
                     src={assets.copy_icon}
                     alt="Copy"
-                    className="w-4 cursor-pointer"
+                    width={16}
+                    height={16}
+                    className="cursor-pointer"
                     loading="eager"
                   />
                   <Image
                     src={assets.pencil_icon}
                     alt="Edit"
-                    className="w-4.5 cursor-pointer"
+                    width={18}
+                    height={18}
+                    className="cursor-pointer"
                     loading="eager"
                   />
                 </>
@@ -61,25 +65,33 @@ const Message = React.memo(({ role, content }) => {
                     onClick={copyMessage}
                     src={assets.copy_icon}
                     alt="Copy"
-                    className="w-4.5 cursor-pointer"
+                    width={18}
+                    height={18}
+                    className="cursor-pointer"
                     loading="eager"
                   />
                   <Image
                     src={assets.regenerate_icon}
                     alt="Regenerate"
-                    className="w-4 cursor-pointer"
+                    width={16}
+                    height={16}
+                    className="cursor-pointer"
                     loading="eager"
                   />
                   <Image
                     src={assets.like_icon}
                     alt="Like"
-                    className="w-4 cursor-pointer"
+                    width={16}
+                    height={16}
+                    className="cursor-pointer"
                     loading="eager"
                   />
                   <Image
                     src={assets.dislike_icon}
                     alt="Dislike"
-                    className="w-4 cursor-pointer"
+                    width={16}
+                    height={16}
+                    className="cursor-pointer"
                     loading="eager"
                   />
                 </>
@@ -89,17 +101,43 @@ const Message = React.memo(({ role, content }) => {
 
           {/* Message Content */}
           {role === 'user' ? (
-            <span className="text-white/90">{content}</span>
+            <span className="text-white/90 whitespace-pre-line">{content}</span>
           ) : (
             <>
               <Image
                 src={assets.logo_icon}
                 alt="Logo"
+                width={36}
+                height={36}
                 className="h-9 w-9 p-1 border border-white/15 rounded-full"
                 loading="eager"
               />
               <div className="space-y-4 w-full">
                 <Markdown>{content}</Markdown>
+
+                {/* Sources for web search */}
+                {Array.isArray(sources) && sources.length > 0 && (
+                  <div className="mt-3 border-t border-white/10 pt-2 text-xs text-gray-400">
+                    <p className="mb-1 font-medium">Sources:</p>
+                    <ul className="list-disc list-inside space-y-1">
+                      {sources.map((src, i) => (
+                        <li key={i}>
+                          <a
+                            href={src.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-400 hover:underline"
+                          >
+                            {src.title || src.url}
+                          </a>
+                          {src.description && (
+                            <p className="ml-4 text-gray-500">{src.description}</p>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             </>
           )}
@@ -110,4 +148,3 @@ const Message = React.memo(({ role, content }) => {
 });
 
 export default Message;
-

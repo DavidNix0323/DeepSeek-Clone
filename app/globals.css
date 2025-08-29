@@ -24,4 +24,121 @@ code{
 
 pre{
   border-radius: 10px !important;
+} /* Floating animated box */
+.floating-box {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #2c2c2f;
+  color: white;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+  z-index: 50;
+  max-width: 600px;
+  animation: popIn 0.25s ease-out;
+}
+
+.floating-text {
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+}
+
+/* Prompt Form */
+.prompt-form {
+  width: 100%;
+  background: #404045;
+  padding: 1rem;
+  border-radius: 1.5rem;
+  margin-top: 1rem;
+  transition: all 0.3s ease;
+}
+.prompt-form.wide { max-width: 768px; }
+.prompt-form.narrow { max-width: 640px; }
+
+.prompt-textarea {
+  width: 100%;
+  background: transparent;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  border: none;
+  color: white;
+  font-size: 0.95rem;
+}
+
+/* Prompt Actions */
+.prompt-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+}
+
+.prompt-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Toggle Buttons with fun animations */
+.toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid rgba(255,255,255,0.3);
+  padding: 0.25rem 0.6rem;
+  border-radius: 9999px;
+  cursor: pointer;
+  background: transparent;
+  color: white;
+  font-size: 0.75rem;
+  transition: transform 0.15s ease, background 0.2s ease;
+}
+.toggle-btn:hover {
+  transform: scale(1.08);
+  background: rgba(255,255,255,0.1);
+}
+.toggle-btn:active {
+  transform: scale(0.95);
+}
+
+.toggle-btn.active-r1 {
+  background: #2563eb;
+  border-color: #1d4ed8;
+}
+.toggle-btn.active-search {
+  background: #059669;
+  border-color: #047857;
+}
+
+/* Icons */
+.icon { height: 20px; }
+
+/* Send Button */
+.send-btn-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.pin-icon { width: 16px; cursor: pointer; }
+
+.send-btn {
+  border-radius: 9999px;
+  padding: 0.4rem;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.send-btn:hover { transform: scale(1.1); }
+.send-btn:active { transform: scale(0.9); }
+.send-btn.enabled { background: #2563eb; }
+.send-btn.disabled { background: #71717a; cursor: not-allowed; opacity: 0.6; }
+
+.arrow-icon { width: 14px; aspect-ratio: 1/1; }
+
+/* Animations */
+@keyframes popIn {
+  from { opacity: 0; transform: translate(-50%, -10px) scale(0.95); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
