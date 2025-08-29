@@ -1,83 +1,83 @@
 "use client";
 import { useAuth, useUser } from "@clerk/nextjs";
 import axios from "axios";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
 export const AppContext = createContext();
 
-export const useAppContext = ()=>{
-    return useContext(AppContext)
-}
+export const useAppContext = () => useContext(AppContext);
 
-export const AppContextProvider = ({children})=>{
-    const {user} = useUser()
-    const {getToken} = useAuth()
+export const AppContextProvider = ({ children }) => {
+  const { user } = useUser();
+  const { getToken } = useAuth();
 
-    const [chats, setChats] = useState([]);
-    const [selectedChat, setSelectedChat] = useState(null);
+  const [chats, setChats] = useState([]);
+  const [selectedChat, setSelectedChat] = useState(null);
 
-    const createNewChat = async ()=>{
-        try {
-            if(!user) return null;
+  const createNewChat = async () => {
+    try {
+      if (!user) return null;
+      const token = await getToken();
 
-            const token = await getToken();
+      await axios.post("/api/chat/create", {}, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
-            await axios.post('/api/chat/create', {}, {headers:{
-                Authorization: `Bearer ${token}`
-            }})
-
-            fetchUsersChats();
-        } catch (error) {
-            toast.error(error.message)
-        }
+      await fetchUsersChats(); // retry after creation
+    } catch (error) {
+      toast.error(error.message || "Failed to create chat");
+      console.error("[Create Chat Error]", error);
     }
+  };
 
-    const fetchUsersChats = async ()=>{
-        try {
-            const token = await getToken();
-            const {data} = await axios.get('/api/chat/get', {headers:{
-                Authorization: `Bearer ${token}`
-            }})
-            if(data.success){
-                console.log(data.data);
-                setChats(data.data)
+  const fetchUsersChats = async () => {
+    try {
+      const token = await getToken();
+      const { data } = await axios.get("/api/chat/get", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
-                 // If the user has no chats, create one
-                 if(data.data.length === 0){
-                    await createNewChat();
-                    return fetchUsersChats();
-                 }else{
-                    // sort chats by updated date
-                    data.data.sort((a, b)=> new Date(b.updatedAt) - new Date(a.updatedAt));
+      if (!data.success) {
+        toast.error(data.message || "Failed to fetch chats");
+        return;
+      }
 
-                     // set recently updated chat as selected chat
-                     setSelectedChat(data.data[0]);
-                     console.log(data.data[0]);
-                 }
-            }else{
-                toast.error(data.message)
-            }
-        } catch (error) {
-            toast.error(error.message)
-        }
+      const sortedChats = [...data.data].sort(
+        (a, b) => new Date(b.updatedAt) - new Date(a.updatedAt)
+      );
+
+      setChats(sortedChats);
+
+      if (sortedChats.length === 0) {
+        await createNewChat(); // create and retry
+      } else {
+        setSelectedChat(sortedChats[0]); // always keep pointer fresh
+        console.log("[Selected Chat]", sortedChats[0]);
+      }
+    } catch (error) {
+      toast.error(error.message || "Chat fetch failed");
+      console.error("[Fetch Chats Error]", error);
     }
+  };
 
- useEffect(()=>{
-    if(user){
-        fetchUsersChats();
-    }
- }, [user])
+  useEffect(() => {
+    if (user) fetchUsersChats();
+  }, [user]);
 
-    const value = {
-        user,
-        chats,
-        setChats,
-        selectedChat,
-        setSelectedChat,
-        fetchUsersChats,
-        createNewChat
-    }
-    
-    return <AppContext.Provider value={value}>{children}</AppContext.Provider>
-}
+  const contextValue = useMemo(() => ({
+    user,
+    chats,
+    setChats,
+    selectedChat,
+    setSelectedChat,
+    fetchUsersChats,
+    createNewChat,
+  }), [user, chats, selectedChat]);
+
+  return (
+    <AppContext.Provider value={contextValue}>
+      {children}
+    </AppContext.Provider>
+  );
+};
