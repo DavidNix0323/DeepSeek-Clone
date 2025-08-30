@@ -2,7 +2,7 @@ import { assets } from "@/assets/assets";
 import { useAppContext } from "@/context/AppContext";
 import axios from "axios";
 import Image from "next/image";
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import toast from "react-hot-toast";
 import { useMessageAnimator } from "../hooks/useMessageAnimator";
 
@@ -12,16 +12,35 @@ const PromptBox = ({ setIsLoading, isLoading }) => {
   const [showFloatingBox, setShowFloatingBox] = useState(false);
   const [useR1, setUseR1] = useState(false);
   const [useSearch, setUseSearch] = useState(false);
+  const [imagePreview, setImagePreview] = useState(null);
 
   const { user, chats, setChats, selectedChat, setSelectedChat } =
     useAppContext();
   const { animateTokens } = useMessageAnimator(setAnimatedMessage);
+
+  const fileInputRef = useRef(null);
 
   const handleKeyDown = (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       sendPrompt(e);
     }
+  };
+
+  const handleFileSelect = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Generate image preview
+    const reader = new FileReader();
+    reader.onload = () => {
+      setImagePreview(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const removeImage = () => {
+    setImagePreview(null); // Remove the image preview
   };
 
   const sendPrompt = async (e) => {
@@ -42,6 +61,7 @@ const PromptBox = ({ setIsLoading, isLoading }) => {
       const userPrompt = {
         role: "user",
         content: prompt,
+        image: imagePreview, // Include image if available
         timestamp: Date.now(),
       };
 
@@ -166,7 +186,33 @@ const PromptBox = ({ setIsLoading, isLoading }) => {
           </div>
 
           <div className="send-btn-wrap">
-            <Image className="pin-icon" src={assets.pin_icon} alt="" />
+            {/* Hidden File Input */}
+            <input
+              type="file"
+              accept="image/*"
+              ref={fileInputRef}
+              style={{ display: "none" }}
+              onChange={handleFileSelect}
+            />
+
+            {/* Pin icon triggers file dialog */}
+            <Image
+              className="pin-icon cursor-pointer"
+              src={assets.pin_icon}
+              alt="Attach"
+              onClick={() => fileInputRef.current?.click()}
+            />
+
+            {/* Show Image Preview if selected */}
+            {imagePreview && (
+              <div className="image-preview">
+                <Image src={imagePreview} alt="Preview" width={100} height={100} />
+                <button type="button" onClick={removeImage} className="remove-image-btn">
+                  Remove
+                </button>
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={!prompt || isLoading}
@@ -186,3 +232,5 @@ const PromptBox = ({ setIsLoading, isLoading }) => {
 };
 
 export default PromptBox;
+
+
