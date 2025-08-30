@@ -136,6 +136,15 @@ pre{
 .send-btn.disabled { background: #71717a; cursor: not-allowed; opacity: 0.6; }
 
 .arrow-icon { width: 14px; aspect-ratio: 1/1; }
+.remove-image-btn {
+  background: none;
+  border: none;
+  color: red;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 5px;
+  margin-top: 5px;
+}
 
 /* Animations */
 @keyframes popIn {
